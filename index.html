@@ -243,7 +243,8 @@ function fillSelects(){
 }
 const lc=s=>String(s||'').toLowerCase();
 function regOk(r,q){return inRange(rkey(r))&&(!F.district||r.district===F.district)&&(!F.block||r.block===F.block)&&(!F.mat||r.mat===F.mat)&&(!F.vil||r.vk===F.vil)&&(!F.bt||r.grp===F.bt)&&(!q||lc(r.name).includes(q)||String(r.id).includes(q)||String(r.mobile).includes(q)||lc(r.biz).includes(q));}
-const isCounted=r=>r.cohort==='drive'||r.cohort==='revisit'||(r.cohort==='list'&&!!r.engd);
+const isNI=r=>r.gs==='Not Interested'||r.ks==='Not Interested';
+const isCounted=r=>!isNI(r)&&(r.cohort==='drive'||r.cohort==='revisit'||(r.cohort==='list'&&!!r.engd));
 function filtered(){const q=F.q.trim().toLowerCase();return ALL.filter(r=>(F.rec==='all'||(F.rec==='vil'&&r.onvillage)||isCounted(r))&&regOk(r,q));}
 function cohortRows(){const q=F.q.trim().toLowerCase();return ALL.filter(r=>isCounted(r)&&regOk(r,q));}
 function journeyRows(){const q=F.q.trim().toLowerCase();return ALL.filter(r=>(isCounted(r)||r.cohort==='list')&&regOk(r,q));}
@@ -312,7 +313,7 @@ function paneProgress(){
   const bc=BLOCKS.map(b=>b+' '+N0(VIL.filter(v=>v.block===b).length)).join(' · ');
   wrap.append(h('div',{class:'tiles'},
     tile('Target RWEs',N0(T),N0(VIL.length)+' villages: '+bc),
-    tile('Counted as onboarded',N0(cr.length),N0(lst.length)+' revisited from the list · '+N0(add.length)+' additional · '+N0(nw.length)+' new since '+META.startLabel),
+    tile('Counted as onboarded',N0(cr.length),N0(lst.length)+' revisited from the list · '+N0(add.length)+' additional · '+N0(nw.length)+' new since '+META.startLabel+(ALL.filter(r=>isNI(r)&&r.engd).length?' · '+N0(ALL.filter(r=>isNI(r)&&r.engd).length)+' not interested left out':'')),
     tile('Revisited since '+META.startLabel,N0(rev),'of '+N0(tf.length)+' RWEs on the revisit list'),
     tile('Onboarding complete',N0(onb),'Of those counted: General and KYC verified, and FM LMS done'),
     tile('Still to register',N0(Math.max(0,T-cr.length)),'To reach '+N0(T)+' RWEs')));
@@ -342,7 +343,7 @@ function paneProgress(){
   el.append(card('Villages with the most RWEs still to revisit',N0(vl.length)+' villages in view. Click a row to filter.',h('div',{style:'display:flex;flex-direction:column;gap:8px'},vt,vl.length>S.vshown?h('button',{type:'button',class:'more',onclick:()=>{S.vshown+=20;renderPane();}},'Show 20 more ('+N0(vl.length-S.vshown)+' left)'):null),'wide'));
   wrap.append(el);
   wrap.append(h('details',{class:'how'},h('summary',null,'How RWEs are counted'),
-    h('p',null,'Registered records come from the CRM "All" export of '+fdate(META.asof)+' for Ghazipur district, with deleted records left out. The revisit list is the Ghazipur list of 96 RWEs registered before '+META.startLabel+'; they are matched to the CRM on RWE ID, so every match is exact. An RWE on the list is counted as onboarded only once the MAT has revisited her.'),
+    h('p',null,'Registered records come from the CRM "All" export of '+fdate(META.asof)+' for Ghazipur district, with deleted records left out. The revisit list is the Ghazipur list of 96 RWEs registered before '+META.startLabel+'; they are matched to the CRM on RWE ID, so every match is exact. An RWE on the list is counted as onboarded only once the MAT has revisited her. RWEs tagged Not Interested in the General or KYC form are left out of the count, even if the MAT met them.'),
     h('p',null,'An RWE on the list counts as revisited, and onboarded, once the MAT has worked with her on or after '+META.startLabel+': FM LMS started or completed (course progress report), or a visit form in which the MAT met her (matched on mobile). Any other RWE registered earlier by FM counts as additional once the MAT works with her in the same way. New registrations from '+META.startLabel+' in the 51 villages count as new. RWEs on the list who have not been revisited yet, and everyone else registered earlier, stay out of the count. The second group is shown on the Villages tab as the pool of earlier registrations.'),
     h('p',null,'The target of '+N0(T)+' RWEs comes from the MoU (budget for 250 rural SHG women in UP). The 51 villages are the final list agreed by GCPL and SJIF; more villages in the district can be added if not enough eligible RWEs are found.')));
   return wrap;
